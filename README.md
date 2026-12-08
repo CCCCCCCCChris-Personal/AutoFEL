@@ -3,16 +3,13 @@
 
 **Automated Free Energy Landscape Analysis for Molecular Dynamics Simulations**
 
-[![Launch AutoFEL](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://autofel.streamlit.app/)
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
-![Platform](https://img.shields.io/badge/Platform-Web--based-orange)
-![Access](https://img.shields.io/badge/Access-Free-brightgreen)
-![Usage](https://img.shields.io/badge/Usage-Non--commercial-lightgrey)
+**Web-Based · Free Access · Non-Commercial · No Installation Required**
 
-**Online Access:** https://autofel.streamlit.app/
+**Online Access:** [https://autofel.streamlit.app/](https://autofel.streamlit.app/)
 
-No installation. No programming required. Simply upload your CSV files and generate publication-quality free energy landscapes directly in your browser.
+AutoFEL enables researchers to calculate and visualize publication-quality free energy landscapes directly in their web browsers, without programming experience or software installation.
 
+---
 
 ## Introduction
 
