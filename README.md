@@ -160,21 +160,10 @@ provided in **Table S1: Pseudocode for Free Energy
 Landscape Calculation** of the Supplementary Material
 of the following publication:
 
-Wei, C., Heh, C. H., & Chin, S. P.
-
-**Selective Stabilization of LRRK2 Kinase Conformations
+Wei, C., Heh, C. H., & Chin, S. P. **Selective Stabilization of LRRK2 Kinase Conformations
 Reveals Distinct Modes of Action for Type I and II
-Inhibitors.**
-
-*Cell Biochemistry and Biophysics.*
-
+Inhibitors.** *Cell Biochemistry and Biophysics.*
 DOI: [10.1007/s12013-025-01877-1](https://doi.org/10.1007/s12013-025-01877-1)
-
-AutoFEL extends the original methodological framework
-by incorporating Gaussian smoothing, automated batch
-processing, customizable energy units, interactive
-parameter selection, and publication-quality
-visualization.
 
 If you use AutoFEL in your research, please cite
 the above publication as the methodological reference
