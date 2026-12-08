@@ -69,9 +69,8 @@ def render_footer():
 
         "**Citation:** Wei et al. (2025). "
         "*Cell Biochemistry and Biophysics*, "
-        "Supplementary Material, Table S1. "
         "[DOI: 10.1007/s12013-025-01877-1]"
-        "(https://doi.org/10.1007/s12013-025-01877-1)."
+        "(https://doi.org/10.1007/s12013-025-01877-1)"
 
     )
 
