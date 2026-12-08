@@ -10,7 +10,6 @@ from pathlib import Path
 from threading import RLock
 
 import json
-
 import numpy as np
 import pandas as pd
 
@@ -23,6 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import FormatStrFormatter
 
 
 # ============================================================
@@ -61,16 +61,16 @@ class FELResult:
     def x_centers(self):
 
         return (
-            self.x_edges[:-1] +
-            self.x_edges[1:]
+            self.x_edges[:-1]
+            + self.x_edges[1:]
         ) / 2.0
 
     @property
     def y_centers(self):
 
         return (
-            self.y_edges[:-1] +
-            self.y_edges[1:]
+            self.y_edges[:-1]
+            + self.y_edges[1:]
         ) / 2.0
 
 
@@ -89,7 +89,7 @@ def calculate_fel(
 ):
 
     # --------------------------------------------------------
-    # Validate calculation parameters
+    # Validate parameters
     # --------------------------------------------------------
 
     if (
@@ -117,7 +117,7 @@ def calculate_fel(
         )
 
     # --------------------------------------------------------
-    # Free energy unit conversion
+    # Energy units
     # --------------------------------------------------------
 
     energy_scales = {
@@ -140,7 +140,7 @@ def calculate_fel(
         )
 
     # --------------------------------------------------------
-    # Validate input data
+    # Input validation
     # --------------------------------------------------------
 
     x = np.asarray(x, dtype=float)
@@ -198,9 +198,6 @@ def calculate_fel(
 
     # --------------------------------------------------------
     # Gaussian smoothing
-    #
-    # Smoothing is applied to histogram counts before
-    # probability normalization and Boltzmann transformation.
     # --------------------------------------------------------
 
     if sigma > 0:
@@ -238,10 +235,11 @@ def calculate_fel(
     # --------------------------------------------------------
     # Boltzmann transformation
     #
+    # Relative free energy:
+    #
     # G = -RT * ln(P / Pmax)
     #
-    # The minimum relative free energy is zero.
-    # Zero-probability bins are treated as undefined.
+    # Minimum relative free energy = 0
     # --------------------------------------------------------
 
     energy = np.full(
@@ -273,7 +271,7 @@ def calculate_fel(
     )
 
     # --------------------------------------------------------
-    # Return FEL results
+    # Return results
     # --------------------------------------------------------
 
     return FELResult(
@@ -302,39 +300,37 @@ def calculate_fel(
 
 
 # ============================================================
+# ENERGY UNIT DISPLAY
+# ============================================================
+
+def energy_unit_label(unit):
+
+    if unit == "kBT":
+
+        return r"$k_{\mathrm{B}}T$"
+
+    return unit
+
+
+# ============================================================
 # FEL PLOTTING AND DATA EXPORT
 # ============================================================
 
 def save_fel(
-
     result,
-
     output_dir,
-
     name,
-
     x_label,
-
     y_label,
-
     *,
-
     cmap="turbo",
-
     dpi=600,
-
     levels=40,
-
     vmax=None,
-
     source=None,
-
     plot_title=None,
-
     x_column=None,
-
     y_column=None
-
 ):
 
     # --------------------------------------------------------
@@ -350,11 +346,8 @@ def save_fel(
     out = Path(output_dir)
 
     out.mkdir(
-
         parents=True,
-
         exist_ok=True
-
     )
 
     prefix = out / f"{name}_FEL"
@@ -362,7 +355,7 @@ def save_fel(
     z = result.energy
 
     # --------------------------------------------------------
-    # Determine free energy range
+    # Free energy display range
     # --------------------------------------------------------
 
     upper = (
@@ -387,52 +380,88 @@ def save_fel(
             "Maximum display energy must be positive."
         )
 
-    upper = max(upper, 1e-9)
+    upper = max(
+        upper,
+        1e-9
+    )
 
     # --------------------------------------------------------
-    # Resolve figure labels
+    # Figure labels
     # --------------------------------------------------------
 
     title = str(
         plot_title or ""
     ).strip()
 
-    x_label = str(
-        x_label or x_column or "X"
-    ).strip()
+    x_label = (
+        str(x_label or "").strip()
+        or x_column
+        or "X"
+    )
 
-    y_label = str(
-        y_label or y_column or "Y"
-    ).strip()
+    y_label = (
+        str(y_label or "").strip()
+        or y_column
+        or "Y"
+    )
 
     # --------------------------------------------------------
-    # Figure settings
-    #
-    # The lock prevents simultaneous Streamlit users
-    # from interfering with Matplotlib plotting settings.
+    # Publication-quality plotting settings
     # --------------------------------------------------------
 
     with PLOT_LOCK, plt.rc_context({
 
-        "font.family": "DejaVu Sans",
+        "font.family": "sans-serif",
+
+        "font.sans-serif": [
+            "Arial",
+            "Liberation Sans",
+            "DejaVu Sans"
+        ],
 
         "font.size": 12,
 
-        "axes.labelsize": 13,
+        "axes.labelsize": 16,
 
-        "axes.titlesize": 14,
+        "axes.labelweight": "bold",
 
-        "axes.linewidth": 1.2,
+        "axes.titlesize": 16,
 
-        "xtick.labelsize": 11,
+        "axes.titleweight": "bold",
 
-        "ytick.labelsize": 11,
+        "axes.linewidth": 1.5,
+
+        "axes.grid": False,
+
+        "xtick.labelsize": 12,
+
+        "ytick.labelsize": 12,
+
+        "xtick.direction": "out",
+
+        "ytick.direction": "out",
+
+        "xtick.major.width": 1.3,
+
+        "ytick.major.width": 1.3,
+
+        "xtick.major.size": 5,
+
+        "ytick.major.size": 5,
+
+        "mathtext.fontset": "stix",
 
         "pdf.fonttype": 42,
 
+        "ps.fonttype": 42,
+
         "figure.facecolor": "white",
 
-        "axes.facecolor": "white"
+        "axes.facecolor": "white",
+
+        "savefig.facecolor": "white",
+
+        "savefig.transparent": False
 
     }):
 
@@ -447,7 +476,7 @@ def save_fel(
         try:
 
             # ------------------------------------------------
-            # Prepare coordinates for contour plotting
+            # Coordinate preparation
             # ------------------------------------------------
 
             xp = np.r_[
@@ -480,9 +509,9 @@ def save_fel(
 
             )
 
-            # ------------------------------------------------
-            # Contour levels
-            # ------------------------------------------------
+            masked_energy = np.ma.masked_invalid(
+                zp
+            )
 
             contour_levels = np.linspace(
 
@@ -494,37 +523,87 @@ def save_fel(
 
             )
 
-            masked_energy = np.ma.masked_invalid(zp)
+            extend = (
+
+                "max"
+
+                if np.nanmax(z) > upper
+
+                else "neither"
+
+            )
+
+            # ------------------------------------------------
+            # Check whether contour interpolation is possible
+            # ------------------------------------------------
+
+            finite = np.isfinite(zp)
+
+            valid_quad = (
+
+                finite[:-1, :-1]
+
+                & finite[1:, :-1]
+
+                & finite[:-1, 1:]
+
+                & finite[1:, 1:]
+
+            )
 
             # ------------------------------------------------
             # Filled contour plot
             # ------------------------------------------------
 
-            contour = ax.contourf(
+            if result.sigma > 0 and valid_quad.any():
 
-                xp,
+                contour = ax.contourf(
 
-                yp,
+                    xp,
 
-                masked_energy,
+                    yp,
 
-                levels=contour_levels,
+                    masked_energy,
 
-                cmap=cmap,
+                    levels=contour_levels,
 
-                extend=(
+                    cmap=cmap,
 
-                    "max"
+                    extend=extend,
 
-                    if np.nanmax(z) > upper
+                    corner_mask=False,
 
-                    else "neither"
+                    antialiased=True
 
-                ),
+                )
 
-                corner_mask=False
+                plot_type = "Filled contour"
 
-            )
+            else:
+
+                # Preserve isolated sampled bins when
+                # Gaussian smoothing is disabled or data
+                # are too sparse for contour interpolation.
+
+                contour = ax.pcolormesh(
+
+                    result.x_edges,
+
+                    result.y_edges,
+
+                    np.ma.masked_invalid(z.T),
+
+                    cmap=cmap,
+
+                    vmin=0,
+
+                    vmax=upper,
+
+                    shading="flat"
+
+                )
+
+                plot_type = "Histogram heatmap"
 
             # ------------------------------------------------
             # Colorbar
@@ -536,25 +615,29 @@ def save_fel(
 
                 ax=ax,
 
-                pad=0.04
+                fraction=0.046,
+
+                pad=0.035,
+
+                aspect=28,
+
+                extend=extend
 
             )
 
-            unit_label = (
-
-                r"$k_{\mathrm{B}}T$"
-
-                if result.unit == "kBT"
-
-                else result.unit
-
+            unit_label = energy_unit_label(
+                result.unit
             )
 
             cbar.set_label(
 
-                f"Relative Free Energy ({unit_label})",
+                f"Free Energy ({unit_label})",
 
-                fontsize=12
+                fontsize=14,
+
+                fontweight="bold",
+
+                labelpad=10
 
             )
 
@@ -568,8 +651,18 @@ def save_fel(
 
             cbar.ax.tick_params(
 
-                labelsize=11
+                labelsize=12,
 
+                direction="out",
+
+                width=1.2,
+
+                length=4
+
+            )
+
+            cbar.outline.set_linewidth(
+                1.2
             )
 
             # ------------------------------------------------
@@ -578,20 +671,30 @@ def save_fel(
 
             ax.set_xlabel(
 
-                x_label
+                x_label,
+
+                fontsize=16,
+
+                fontweight="bold",
+
+                labelpad=8
 
             )
 
             ax.set_ylabel(
 
-                y_label
+                y_label,
+
+                fontsize=16,
+
+                fontweight="bold",
+
+                labelpad=8
 
             )
 
             # ------------------------------------------------
-            # Optional title
-            #
-            # An empty title produces a title-free figure.
+            # Optional figure title
             # ------------------------------------------------
 
             if title:
@@ -599,6 +702,8 @@ def save_fel(
                 ax.set_title(
 
                     title,
+
+                    fontsize=16,
 
                     fontweight="bold",
 
@@ -608,7 +713,7 @@ def save_fel(
 
             # ------------------------------------------------
             # Independent coordinate ranges
-            # ------------------------------------------------
+            # --------------------------------------------------------
 
             ax.set_xlim(
 
@@ -626,18 +731,54 @@ def save_fel(
 
             )
 
-            ax.tick_params(
+            # ------------------------------------------------
+            # Axis ticks and borders
+            # ------------------------------------------------
 
-                direction="out",
+            ax.xaxis.set_major_locator(
 
-                length=4,
-
-                width=1
+                MaxNLocator(nbins=5)
 
             )
 
+            ax.yaxis.set_major_locator(
+
+                MaxNLocator(nbins=5)
+
+            )
+
+            ax.tick_params(
+
+                axis="both",
+
+                which="major",
+
+                direction="out",
+
+                length=5,
+
+                width=1.3,
+
+                labelsize=12,
+
+                pad=5
+
+            )
+
+            for spine in ax.spines.values():
+
+                spine.set_linewidth(
+                    1.5
+                )
+
+                spine.set_color(
+                    "black"
+                )
+
+            ax.grid(False)
+
             # ------------------------------------------------
-            # Export publication-quality figures
+            # Save figures
             # ------------------------------------------------
 
             for extension in ("png", "pdf"):
@@ -650,7 +791,9 @@ def save_fel(
 
                     facecolor="white",
 
-                    bbox_inches="tight"
+                    bbox_inches="tight",
+
+                    pad_inches=0.12
 
                 )
 
@@ -672,7 +815,9 @@ def save_fel(
 
     )
 
-    i, j = np.indices(z.shape)
+    i, j = np.indices(
+        z.shape
+    )
 
     grid_df = pd.DataFrame({
 
@@ -795,7 +940,12 @@ def save_fel(
 
         "energy_formula":
 
-            "-RT * ln(P/Pmax) or -ln(P/Pmax) in kBT",
+            "-RT * ln(P/Pmax) or "
+            "-ln(P/Pmax) in kBT",
+
+        "plot_type":
+
+            plot_type,
 
         "cmap":
 
@@ -843,7 +993,7 @@ def save_fel(
 
 
 # ============================================================
-# AUTOMATIC NUMERIC COLUMN DETECTION
+# NUMERIC COLUMN DETECTION
 # ============================================================
 
 def numeric_columns(df):
