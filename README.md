@@ -126,7 +126,7 @@ establish thermodynamic convergence.
 
 | Parameter | Default |
 |-----------|---------|
-| Temperature | 300 K |
+| Temperature | 310.15 K |
 | Histogram resolution | 50 × 50 |
 | Gaussian sigma | 1.0 bin |
 | Energy unit | kJ/mol |
@@ -180,25 +180,13 @@ If you use AutoFEL in your research, please cite
 the above publication as the methodological reference
 where appropriate.
 
-## Developer Instructions
-
-AutoFEL is implemented using Python and Streamlit.
-
-Install the dependencies:
-
-    pip install -r requirements.txt
-
-Launch the development server:
-
-    python -m streamlit run app.py
-
-The application can be deployed using Streamlit
-Community Cloud.
-
 ## Availability
 
-AutoFEL is intended to be freely available for
-scientific research and education.
+AutoFEL is freely available for non-commercial
+scientific research and educational purposes.
+Commercial use, redistribution for profit, or
+integration into commercial products or services
+requires prior written permission from the author.
 
 ## Disclaimer
 
