@@ -34,13 +34,15 @@ R_KJ = 0.00831446261815324
 
 DEFAULT_TEMPERATURE = 310.15
 
-PLOT_LOCK = RLock()
-
 DEFAULT_PLOT_RESOLUTION = 600
 
 DEFAULT_FIGURE_SIZE = (7.2, 6.0)
 
-DEFAULT_PLOT_MARGIN = 0.04
+DEFAULT_PLOT_MARGIN = 0.08
+
+DEFAULT_AXIS_PADDING = 0.06
+
+PLOT_LOCK = RLock()
 
 
 # ============================================================
@@ -95,7 +97,7 @@ def calculate_fel(
     unit="kJ/mol"
 ):
 
-    # Validate calculation parameters
+    # Validate parameters
 
     if (
         not isinstance(bins, (int, np.integer))
@@ -131,7 +133,7 @@ def calculate_fel(
             f"Unsupported free energy unit: {unit}"
         )
 
-    # Validate input coordinates
+    # Input validation
 
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -207,7 +209,7 @@ def calculate_fel(
     #
     # G = -RT * ln(P / Pmax)
     #
-    # Minimum relative free energy = 0.
+    # Minimum free energy = 0.
     #
     # Zero-probability bins remain undefined.
 
@@ -230,27 +232,16 @@ def calculate_fel(
     )
 
     return FELResult(
-
         x_edges=x_edges,
-
         y_edges=y_edges,
-
         counts=counts,
-
         probability=probability,
-
         energy=energy,
-
         temperature=float(temperature),
-
         sigma=float(sigma),
-
         unit=unit,
-
         frames=len(x),
-
         dropped=dropped
-
     )
 
 
@@ -269,8 +260,8 @@ def energy_unit_label(unit):
 # ============================================================
 # CUSTOM COLORMAP
 #
-# All colormaps gradually transition to white
-# at the highest relative free energy.
+# All colormaps gradually transition to pure white
+# at the upper display energy.
 # ============================================================
 
 def build_fel_cmap(
@@ -284,6 +275,11 @@ def build_fel_cmap(
             "At least two color levels are required."
         )
 
+    if not 0 <= white_start < 1:
+        raise ValueError(
+            "Invalid white transition threshold."
+        )
+
     base_cmap = matplotlib.colormaps[name]
 
     positions = np.linspace(
@@ -292,9 +288,11 @@ def build_fel_cmap(
         levels
     )
 
-    colors = base_cmap(positions).copy()
+    colors = base_cmap(
+        positions
+    ).copy()
 
-    # Gradually blend high-energy colors into white.
+    # Gradual transition to white
 
     blend = np.clip(
         (positions - white_start)
@@ -309,7 +307,7 @@ def build_fel_cmap(
         + blend[:, None]
     )
 
-    # Highest displayed energy must be pure white.
+    # Force the highest energy color to pure white
 
     colors[-1] = [
         1.0,
@@ -332,15 +330,12 @@ def build_fel_cmap(
 # ============================================================
 # HIGH-RESOLUTION VISUALIZATION GRID
 #
-# IMPORTANT:
+# Interpolation is exclusively for visualization.
 #
-# This interpolation is exclusively for visualization.
+# Original FEL values are not modified.
 #
-# It does not modify the calculated FEL matrix.
-# Undefined bins remain NaN in exported numerical data.
-#
-# Undefined regions and the outer display margin are
-# assigned the upper display limit for rendering only.
+# Undefined bins are rendered at the upper display limit
+# but remain NaN in exported numerical data.
 # ============================================================
 
 def build_plot_grid(
@@ -357,9 +352,11 @@ def build_plot_grid(
 
     plot_z = z.copy()
 
-    # Undefined bins are rendered as the white background.
+    # Display undefined regions as white
 
-    plot_z[~np.isfinite(plot_z)] = upper
+    plot_z[
+        ~np.isfinite(plot_z)
+    ] = upper
 
     plot_z = np.clip(
         plot_z,
@@ -369,25 +366,39 @@ def build_plot_grid(
 
     # Original histogram boundaries
 
-    xmin = float(result.x_edges[0])
-    xmax = float(result.x_edges[-1])
+    xmin = float(
+        result.x_edges[0]
+    )
 
-    ymin = float(result.y_edges[0])
-    ymax = float(result.y_edges[-1])
+    xmax = float(
+        result.x_edges[-1]
+    )
 
-    # Add display-only coordinate margins.
+    ymin = float(
+        result.y_edges[0]
+    )
+
+    ymax = float(
+        result.y_edges[-1]
+    )
+
+    # Display-only transition margins
 
     x_margin = max(
         (xmax - xmin) * margin,
-        2.0 * np.mean(np.diff(result.x_edges))
+        2.0 * np.mean(
+            np.diff(result.x_edges)
+        )
     )
 
     y_margin = max(
         (ymax - ymin) * margin,
-        2.0 * np.mean(np.diff(result.y_edges))
+        2.0 * np.mean(
+            np.diff(result.y_edges)
+        )
     )
 
-    # Extend bin-center coordinates to the original boundaries.
+    # Extend bin-center coordinates to histogram edges
 
     xp = np.r_[
         xmin,
@@ -407,7 +418,7 @@ def build_plot_grid(
         mode="edge"
     )
 
-    # Add a white outer frame for visualization.
+    # Add a display-only high-energy transition region
 
     xp = np.r_[
         xmin - x_margin,
@@ -428,7 +439,7 @@ def build_plot_grid(
         constant_values=upper
     )
 
-    # Interpolate onto a high-resolution display grid.
+    # High-resolution plotting grid
 
     resolution = max(
         int(resolution),
@@ -506,6 +517,8 @@ def save_fel(
     y_column=None
 ):
 
+    # Validate plotting parameters
+
     if levels < 2 or dpi <= 0:
         raise ValueError(
             "Invalid plotting parameters."
@@ -522,7 +535,7 @@ def save_fel(
 
     z = result.energy
 
-    # Determine display energy range.
+    # Display energy range
 
     upper = (
         float(np.nanmax(z))
@@ -568,7 +581,8 @@ def save_fel(
     x_plot, y_plot, z_plot = build_plot_grid(
         result,
         upper,
-        resolution=DEFAULT_PLOT_RESOLUTION
+        resolution=DEFAULT_PLOT_RESOLUTION,
+        margin=DEFAULT_PLOT_MARGIN
     )
 
     # Customized white-ending colormap
@@ -590,7 +604,59 @@ def save_fel(
         clip=True
     )
 
-    # Publication-quality plotting parameters
+    # ========================================================
+    # INDEPENDENT WHITE AXIS PADDING
+    #
+    # The transition region and the white axis padding
+    # are deliberately separated.
+    #
+    # This prevents colored contours from touching
+    # any of the four axis borders.
+    # ========================================================
+
+    x_range = (
+        x_plot[-1]
+        - x_plot[0]
+    )
+
+    y_range = (
+        y_plot[-1]
+        - y_plot[0]
+    )
+
+    x_padding = (
+        x_range
+        * DEFAULT_AXIS_PADDING
+    )
+
+    y_padding = (
+        y_range
+        * DEFAULT_AXIS_PADDING
+    )
+
+    axis_xmin = (
+        x_plot[0]
+        - x_padding
+    )
+
+    axis_xmax = (
+        x_plot[-1]
+        + x_padding
+    )
+
+    axis_ymin = (
+        y_plot[0]
+        - y_padding
+    )
+
+    axis_ymax = (
+        y_plot[-1]
+        + y_padding
+    )
+
+    # ========================================================
+    # PUBLICATION-QUALITY FIGURE SETTINGS
+    # ========================================================
 
     with PLOT_LOCK, plt.rc_context({
 
@@ -605,45 +671,35 @@ def save_fel(
         "font.size": 12,
 
         "axes.labelsize": 16,
-
         "axes.labelweight": "bold",
 
         "axes.titlesize": 16,
-
         "axes.titleweight": "bold",
 
         "axes.linewidth": 1.4,
-
         "axes.grid": False,
 
         "xtick.labelsize": 12,
-
         "ytick.labelsize": 12,
 
         "xtick.direction": "out",
-
         "ytick.direction": "out",
 
         "xtick.major.width": 1.2,
-
         "ytick.major.width": 1.2,
 
         "xtick.major.size": 5,
-
         "ytick.major.size": 5,
 
         "mathtext.fontset": "stix",
 
         "pdf.fonttype": 42,
-
         "ps.fonttype": 42,
 
         "figure.facecolor": "white",
-
         "axes.facecolor": "white",
 
         "savefig.facecolor": "white",
-
         "savefig.transparent": False
 
     }):
@@ -653,10 +709,7 @@ def save_fel(
             layout="constrained"
         )
 
-        # Separate axes for FEL and colorbar.
-        #
-        # This prevents colorbar labels from
-        # compressing or overlapping the main plot.
+        # Separate FEL and colorbar axes
 
         gs = fig.add_gridspec(
             1,
@@ -678,23 +731,14 @@ def save_fel(
             # Filled contour plot
 
             contour = ax.contourf(
-
                 x_plot,
-
                 y_plot,
-
                 z_plot,
-
                 levels=contour_levels,
-
                 cmap=fel_cmap,
-
                 norm=norm,
-
                 extend="neither",
-
                 antialiased=False
-
             )
 
             # Colorbar
@@ -709,40 +753,46 @@ def save_fel(
             )
 
             cbar.set_label(
-
                 f"Free Energy ({unit_label})",
-
                 fontsize=14,
-
                 fontweight="bold",
-
                 labelpad=12
-
             )
 
-            cbar.locator = MaxNLocator(
-                nbins=6
+            # Colorbar ticks including both endpoints
+
+            locator = MaxNLocator(
+                nbins=5
             )
 
-            cbar.update_ticks()
+            ticks = locator.tick_values(
+                0,
+                upper
+            )
+
+            ticks = ticks[
+                (ticks > 0)
+                & (ticks < upper)
+            ]
+
+            ticks = np.unique(
+                np.r_[0.0, ticks, upper]
+            )
+
+            cbar.set_ticks(ticks)
 
             cbar.ax.tick_params(
-
                 labelsize=12,
-
                 direction="out",
-
                 width=1.2,
-
                 length=4
-
             )
 
             cbar.outline.set_linewidth(
                 1.2
             )
 
-            # X and Y axis labels
+            # Axis labels
 
             ax.set_xlabel(
                 x_label,
@@ -769,19 +819,19 @@ def save_fel(
                     pad=12
                 )
 
-            # Full display range including margins
+            # Apply independent white padding
 
             ax.set_xlim(
-                x_plot[0],
-                x_plot[-1]
+                axis_xmin,
+                axis_xmax
             )
 
             ax.set_ylim(
-                y_plot[0],
-                y_plot[-1]
+                axis_ymin,
+                axis_ymax
             )
 
-            # Axis settings
+            # Axis ticks
 
             ax.xaxis.set_major_locator(
                 MaxNLocator(nbins=5)
@@ -801,6 +851,8 @@ def save_fel(
                 pad=5
             )
 
+            # Axis borders
+
             for spine in ax.spines.values():
 
                 spine.set_linewidth(
@@ -817,22 +869,16 @@ def save_fel(
                 "white"
             )
 
-            # Export complete figures with sufficient margins.
+            # Export complete figures
 
             for extension in ("png", "pdf"):
 
                 fig.savefig(
-
                     f"{prefix}.{extension}",
-
                     dpi=dpi,
-
                     facecolor="white",
-
                     bbox_inches="tight",
-
                     pad_inches=0.22
-
                 )
 
         finally:
@@ -842,7 +888,8 @@ def save_fel(
     # ========================================================
     # EXPORT ORIGINAL NUMERICAL FEL DATA
     #
-    # No visualization interpolation is applied here.
+    # Visualization interpolation and white padding
+    # do not affect these numerical results.
     # ========================================================
 
     xx, yy = np.meshgrid(
@@ -851,7 +898,9 @@ def save_fel(
         indexing="ij"
     )
 
-    i, j = np.indices(z.shape)
+    i, j = np.indices(
+        z.shape
+    )
 
     grid_df = pd.DataFrame({
 
@@ -879,13 +928,9 @@ def save_fel(
     })
 
     grid_df.to_csv(
-
         f"{prefix}_grid.csv",
-
         index=False,
-
         na_rep="NaN"
-
     )
 
     # ========================================================
@@ -962,6 +1007,12 @@ def save_fel(
         "plot_resolution":
             list(z_plot.shape),
 
+        "plot_transition_margin_fraction":
+            DEFAULT_PLOT_MARGIN,
+
+        "plot_axis_padding_fraction":
+            DEFAULT_AXIS_PADDING,
+
         "plot_x_range": [
             float(x_plot[0]),
             float(x_plot[-1])
@@ -972,19 +1023,36 @@ def save_fel(
             float(y_plot[-1])
         ],
 
+        "display_x_range": [
+            float(axis_xmin),
+            float(axis_xmax)
+        ],
+
+        "display_y_range": [
+            float(axis_ymin),
+            float(axis_ymax)
+        ],
+
         "plot_undefined_bins":
             "Rendered at the upper display limit; "
             "numerical values remain NaN",
 
         "plot_outer_margin":
-            "Display-only white margin outside "
-            "the original histogram range",
+            "Artificial visualization-only transition "
+            "outside the original histogram range",
+
+        "plot_white_padding":
+            "Blank background outside the contour domain; "
+            "does not represent calculated free energy",
 
         "cmap":
             cmap,
 
         "highest_energy_color":
             "#FFFFFF",
+
+        "white_transition_start":
+            0.80,
 
         "dpi":
             dpi,
@@ -1039,15 +1107,10 @@ def numeric_columns(df):
         )
 
         if (
-
             len(original) > 0
-
             and converted.notna().all()
-
             and finite.sum() >= 2
-
             and converted[finite].nunique() > 1
-
         ):
 
             result.append(col)
