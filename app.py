@@ -31,30 +31,27 @@ from AutoFEL import (
 # ============================================================
 
 st.set_page_config(
-
     page_title="AutoFEL",
-
     page_icon="📈",
-
     layout="wide",
-
     initial_sidebar_state="expanded"
-
 )
 
 
 # ============================================================
-# ENERGY UNIT LABELS
+# CONSTANTS
 # ============================================================
 
+PREVIEW_WIDTH = 750
+
+MAX_FILES = 20
+
+MAX_UPLOAD_SIZE = 50 * 1024**2
+
 UNIT_LABELS = {
-
     "kJ/mol": "kJ/mol",
-
     "kcal/mol": "kcal/mol",
-
     "kBT": r"$k_{\mathrm{B}}T$"
-
 }
 
 
@@ -67,19 +64,15 @@ def render_footer():
     st.divider()
 
     st.markdown(
-
         "**Citation:** Wei et al. (2025). "
         "*Cell Biochemistry and Biophysics*. "
         "[DOI: 10.1007/s12013-025-01877-1]"
         "(https://doi.org/10.1007/s12013-025-01877-1)"
-
     )
 
     st.caption(
-
         "AutoFEL | Free for non-commercial "
         "scientific research and education."
-
     )
 
 
@@ -90,19 +83,15 @@ def render_footer():
 st.title("AutoFEL")
 
 st.caption(
-
     "Automated Free Energy Landscape Analysis "
     "for Molecular Dynamics Simulations"
-
 )
 
 st.write(
-
     "Upload CSV files, select two numerical reaction "
     "coordinates, customize calculation and visualization "
     "parameters, and generate independent free energy "
     "landscapes."
-
 )
 
 
@@ -116,98 +105,65 @@ with st.sidebar:
         "Calculation Settings"
     )
 
-    # Energy unit
+    # Free energy unit
 
     unit = st.radio(
-
         "Free Energy Unit",
-
         options=[
             "kJ/mol",
             "kcal/mol",
             "kBT"
         ],
-
         index=0,
-
         format_func=lambda u: UNIT_LABELS[u],
-
-        help="Select the desired relative free energy unit."
-
+        help=(
+            "Select the desired relative free energy unit."
+        )
     )
 
     # Temperature
 
     temperature = st.number_input(
-
         "Temperature (K)",
-
         min_value=1.0,
-
         max_value=2000.0,
-
         value=DEFAULT_TEMPERATURE,
-
         step=0.01,
-
         format="%.2f",
-
         help=(
-
             "Absolute simulation temperature. "
             "Default: 310.15 K."
-
         )
-
     )
 
     # Histogram bins
 
     bins = st.number_input(
-
         "Histogram Bins",
-
         min_value=10,
-
         max_value=300,
-
         value=50,
-
         step=10,
-
         help=(
-
             "Number of histogram bins along each axis. "
             "50 corresponds to a 50 x 50 histogram."
-
         )
-
     )
 
     # Gaussian smoothing
 
     sigma = st.number_input(
-
         "Gaussian Sigma",
-
         min_value=0.0,
-
         max_value=10.0,
-
         value=1.0,
-
         step=0.1,
-
         format="%.2f",
-
         help=(
-
             "Gaussian smoothing standard deviation "
             "in units of histogram bins. "
-            "Set to zero to disable smoothing."
-
+            "Set to zero to disable Gaussian smoothing."
         )
-
     )
 
     st.divider()
@@ -221,78 +177,47 @@ with st.sidebar:
     )
 
     cmap = st.selectbox(
-
         "Color Map",
-
         [
-
             "turbo",
-
             "jet",
-
             "viridis",
-
             "plasma",
-
             "inferno",
-
             "cividis",
-
             "coolwarm",
-
             "Spectral",
-
             "RdYlBu_r"
-
         ],
-
         index=0,
-
         help=(
-
             "All color maps gradually transition "
             "to white at the highest display energy."
-
         )
-
     )
 
     levels = st.number_input(
-
         "Contour Intervals",
-
         min_value=10,
-
         max_value=150,
-
         value=40,
-
         step=10
-
     )
 
     dpi = st.selectbox(
-
         "Resolution (DPI)",
-
         [300, 600],
-
         index=1
-
     )
 
     st.caption(
-
         "Gaussian smoothing is applied before "
         "the Boltzmann transformation."
-
     )
 
     st.caption(
-
-        "High-resolution interpolation is applied "
-        "for visualization only."
-
+        "High-resolution interpolation and additional "
+        "white margins are used for visualization only."
     )
 
 
@@ -301,29 +226,20 @@ with st.sidebar:
 # ============================================================
 
 files = st.file_uploader(
-
     "Upload CSV Files",
-
     type=["csv"],
-
     accept_multiple_files=True,
-
     help=(
-
         "Upload CSV files containing at least two "
         "nonconstant numerical columns. "
         "Maximum 20 files and 50 MB total per batch."
-
     )
-
 )
 
 st.caption(
-
     "Uploaded files are processed on the hosting server. "
     "Do not upload confidential or sensitive research "
     "data without authorization."
-
 )
 
 
@@ -332,19 +248,13 @@ st.caption(
 # ============================================================
 
 with st.expander(
-
     "Documentation and User Guide",
-
     expanded=not bool(files)
-
 ):
 
     readme_path = (
-
         Path(__file__).resolve().parent
-
         / "README.md"
-
     )
 
     if readme_path.exists():
@@ -373,21 +283,16 @@ with st.expander(
 
 
 # ============================================================
-# WAIT FOR UPLOAD
+# WAIT FOR FILE UPLOAD
 # ============================================================
 
 if not files:
 
     for key in (
-
         "fel_results",
-
         "fel_archive",
-
         "fel_signature",
-
         "fel_errors"
-
     ):
 
         st.session_state.pop(
@@ -396,10 +301,8 @@ if not files:
         )
 
     st.info(
-
         "Please upload CSV files containing at least "
         "two nonconstant numeric columns."
-
     )
 
     render_footer()
@@ -408,22 +311,17 @@ if not files:
 
 
 # ============================================================
-# UPLOAD SIZE VALIDATION
+# FILE SIZE VALIDATION
 # ============================================================
 
 if (
-
-    len(files) > 20
-
-    or sum(f.size for f in files) > 50 * 1024**2
-
+    len(files) > MAX_FILES
+    or sum(f.size for f in files) > MAX_UPLOAD_SIZE
 ):
 
     st.error(
-
         "Please upload at most 20 CSV files "
         "and 50 MB in total per batch."
-
     )
 
     render_footer()
@@ -451,15 +349,15 @@ for i, file in enumerate(files):
             BytesIO(raw_data)
         )
 
-        cols = numeric_columns(df)
+        cols = numeric_columns(
+            df
+        )
 
         if len(cols) < 2:
 
             raise ValueError(
-
                 "The CSV file must contain at least "
                 "two nonconstant numeric columns."
-
             )
 
         tables.append({
@@ -497,9 +395,7 @@ if not tables:
 
 
 st.success(
-
     f"Successfully loaded {len(tables)} CSV file(s)."
-
 )
 
 
@@ -512,10 +408,8 @@ st.subheader(
 )
 
 st.caption(
-
     "Select two numerical variables for "
     "free energy landscape calculation."
-
 )
 
 common = [
@@ -525,29 +419,23 @@ common = [
     for col in tables[0]["columns"]
 
     if all(
-
         col in table["columns"]
-
         for table in tables
-
     )
 
 ]
 
 
-# Generate batch identifier
+# Batch identifier
 
 batch_key = sha256(
 
     repr([
-
         (
             table["name"],
             table["hash"]
         )
-
         for table in tables
-
     ]).encode("utf-8")
 
 ).hexdigest()[:16]
@@ -558,13 +446,9 @@ batch_key = sha256(
 if len(common) >= 2:
 
     shared = st.checkbox(
-
         "Use the same columns for every file",
-
         value=True,
-
         key=f"shared_{batch_key}"
-
     )
 
 else:
@@ -572,14 +456,54 @@ else:
     shared = False
 
     st.info(
-
         "The uploaded files do not share two usable "
         "numeric columns. Select coordinates separately."
-
     )
 
 
 pairs = {}
+
+
+# ============================================================
+# COORDINATE SELECTION HELPER
+# ============================================================
+
+def select_coordinates(
+    columns,
+    widget_key
+):
+
+    col_x, col_y = st.columns(2)
+
+    x = col_x.selectbox(
+        "X Coordinate",
+        columns,
+        index=(
+            columns.index("RMSD_A")
+            if "RMSD_A" in columns
+            else 0
+        ),
+        key=f"x_{widget_key}"
+    )
+
+    y_options = [
+        col
+        for col in columns
+        if col != x
+    ]
+
+    y = col_y.selectbox(
+        "Y Coordinate",
+        y_options,
+        index=(
+            y_options.index("Rg_A")
+            if "Rg_A" in y_options
+            else 0
+        ),
+        key=f"y_{widget_key}_{x}"
+    )
+
+    return x, y
 
 
 # ============================================================
@@ -588,64 +512,14 @@ pairs = {}
 
 if shared:
 
-    col_x, col_y = st.columns(2)
-
-    x = col_x.selectbox(
-
-        "X Coordinate",
-
+    x, y = select_coordinates(
         common,
-
-        index=(
-
-            common.index("RMSD_A")
-
-            if "RMSD_A" in common
-
-            else 0
-
-        ),
-
-        key=f"shared_x_{batch_key}"
-
-    )
-
-    y_options = [
-
-        col
-
-        for col in common
-
-        if col != x
-
-    ]
-
-    y = col_y.selectbox(
-
-        "Y Coordinate",
-
-        y_options,
-
-        index=(
-
-            y_options.index("Rg_A")
-
-            if "Rg_A" in y_options
-
-            else 0
-
-        ),
-
-        key=f"shared_y_{batch_key}_{x}"
-
+        f"shared_{batch_key}"
     )
 
     pairs = {
-
         table["id"]: (x, y)
-
         for table in tables
-
     }
 
 
@@ -657,75 +531,19 @@ else:
 
     for table in tables:
 
-        i = table["id"]
-
-        name = table["name"]
-
-        cols = table["columns"]
-
-        widget_key = table["key"]
-
         with st.expander(
-
-            f"Reaction Coordinates: {name}",
-
+            f"Reaction Coordinates: {table['name']}",
             expanded=True
-
         ):
 
-            col_x, col_y = st.columns(2)
-
-            x = col_x.selectbox(
-
-                "X Coordinate",
-
-                cols,
-
-                index=(
-
-                    cols.index("RMSD_A")
-
-                    if "RMSD_A" in cols
-
-                    else 0
-
-                ),
-
-                key=f"x_{widget_key}"
-
+            x, y = select_coordinates(
+                table["columns"],
+                table["key"]
             )
 
-            y_options = [
-
-                col
-
-                for col in cols
-
-                if col != x
-
-            ]
-
-            y = col_y.selectbox(
-
-                "Y Coordinate",
-
-                y_options,
-
-                index=(
-
-                    y_options.index("Rg_A")
-
-                    if "Rg_A" in y_options
-
-                    else 0
-
-                ),
-
-                key=f"y_{widget_key}_{x}"
-
-            )
-
-            pairs[i] = (x, y)
+            pairs[
+                table["id"]
+            ] = (x, y)
 
 
 # ============================================================
@@ -739,11 +557,9 @@ st.subheader(
 )
 
 st.caption(
-
     "All fields are optional. Leave the title blank "
     "for no title. Empty axis labels will use "
     "the original CSV column names."
-
 )
 
 figure_settings = {}
@@ -760,53 +576,35 @@ for table in tables:
     x, y = pairs[i]
 
     with st.expander(
-
         f"Figure Settings: {name}",
-
         expanded=True
-
     ):
 
         # Figure title
 
         figure_title = st.text_input(
-
             "Figure Title",
-
             value="",
-
             placeholder="Leave blank for no title",
-
             key=f"figure_title_{widget_key}"
-
         )
 
-        # Axis labels
+        # Custom axis labels
 
         col_x, col_y = st.columns(2)
 
         custom_x = col_x.text_input(
-
             "X-axis Label",
-
             value="",
-
             placeholder=x,
-
             key=f"custom_x_{widget_key}_{x}"
-
         )
 
         custom_y = col_y.text_input(
-
             "Y-axis Label",
-
             value="",
-
             placeholder=y,
-
             key=f"custom_y_{widget_key}_{y}"
-
         )
 
         figure_settings[i] = {
@@ -828,43 +626,32 @@ for table in tables:
 # ============================================================
 
 with st.expander(
-
     "Input Data Preview",
-
     expanded=False
-
 ):
 
     selected_table = st.selectbox(
-
         "Select a CSV file",
-
-        options=list(range(len(tables))),
-
+        options=list(
+            range(len(tables))
+        ),
         format_func=lambda n: tables[n]["name"],
-
         key=f"preview_{batch_key}"
-
     )
 
-    preview = tables[selected_table]
+    preview = tables[
+        selected_table
+    ]
 
     st.caption(
-
         f"File: {preview['name']} | "
-
         f"Rows: {len(preview['data']):,} | "
-
         f"Columns: {len(preview['data'].columns)}"
-
     )
 
     st.dataframe(
-
         preview["data"].head(10),
-
         use_container_width=True
-
     )
 
 
@@ -879,19 +666,12 @@ calculation_signature = (
     tuple(
 
         (
-
             table["name"],
-
             table["hash"],
-
             pairs[table["id"]],
-
             figure_settings[table["id"]]["title"],
-
             figure_settings[table["id"]]["x_label"],
-
             figure_settings[table["id"]]["y_label"]
-
         )
 
         for table in tables
@@ -922,13 +702,9 @@ calculation_signature = (
 st.divider()
 
 if st.button(
-
     "Calculate FEL",
-
     type="primary",
-
     use_container_width=True
-
 ):
 
     archive = BytesIO()
@@ -942,23 +718,16 @@ if st.button(
     errors = []
 
     with TemporaryDirectory() as temp, ZipFile(
-
         archive,
-
         "w",
-
         ZIP_DEFLATED
-
     ) as zip_file:
 
-        # Calculate each system independently.
+        # Calculate each dataset independently
 
         for n, table in enumerate(
-
             tables,
-
             1
-
         ):
 
             i = table["id"]
@@ -968,10 +737,8 @@ if st.button(
             df = table["data"]
 
             status.info(
-
                 f"Processing {name} "
                 f"({n}/{len(tables)})..."
-
             )
 
             try:
@@ -980,48 +747,42 @@ if st.button(
 
                 settings = figure_settings[i]
 
-                # Calculate FEL
+                # Calculate free energy landscape
 
                 result = calculate_fel(
 
                     pd.to_numeric(
-
                         df[x],
-
                         errors="coerce"
-
                     ),
 
                     pd.to_numeric(
-
                         df[y],
-
                         errors="coerce"
-
                     ),
 
                     bins=int(bins),
 
                     sigma=float(sigma),
 
-                    temperature=float(temperature),
+                    temperature=float(
+                        temperature
+                    ),
 
                     unit=unit
 
                 )
 
-                # Safe output filename
+                # Generate safe output filename
 
-                file_stem = Path(name).stem
+                file_stem = Path(
+                    name
+                ).stem
 
                 file_stem = re.sub(
-
                     r"[^a-zA-Z0-9_.-]+",
-
                     "_",
-
                     file_stem
-
                 ).strip("._")
 
                 if not file_stem:
@@ -1029,14 +790,12 @@ if st.button(
                     file_stem = "dataset"
 
                 safe = (
-
                     f"{i + 1:02d}_{file_stem}"
-
                 )
 
                 out = Path(temp) / safe
 
-                # Generate figures and numerical outputs.
+                # Generate FEL figures and data
 
                 prefix = save_fel(
 
@@ -1066,47 +825,38 @@ if st.button(
 
                 )
 
-                # Read generated files.
+                # Read generated files
 
                 png = Path(
-
                     f"{prefix}.png"
-
                 ).read_bytes()
 
                 pdf = Path(
-
                     f"{prefix}.pdf"
-
                 ).read_bytes()
 
                 grid_csv = Path(
-
                     f"{prefix}_grid.csv"
-
                 ).read_bytes()
 
                 metadata_json = Path(
-
                     f"{prefix}_metadata.json"
-
                 ).read_bytes()
 
-                # Add files to ZIP.
+                # Add files to ZIP
 
-                for p in sorted(out.iterdir()):
+                for p in sorted(
+                    out.iterdir()
+                ):
 
                     if p.is_file():
 
                         zip_file.write(
-
                             p,
-
                             f"{safe}/{p.name}"
-
                         )
 
-                # Store individual results.
+                # Store individual results
 
                 results.append({
 
@@ -1167,7 +917,7 @@ if st.button(
                 n / len(tables)
             )
 
-    # Store results in session state.
+    # Store results in session state
 
     st.session_state["fel_results"] = results
 
@@ -1184,10 +934,8 @@ if st.button(
     if results:
 
         st.success(
-
             f"Successfully generated {len(results)} "
             "free energy landscape(s)."
-
         )
 
     else:
@@ -1202,24 +950,24 @@ if st.button(
 # ============================================================
 
 if (
-
     st.session_state.get("fel_signature")
-
     == calculation_signature
-
 ):
 
+    # Display calculation errors
+
     for error in st.session_state.get(
-
         "fel_errors",
-
         []
-
     ):
 
         st.error(error)
 
-    if st.session_state.get("fel_results"):
+    # Display successful results
+
+    if st.session_state.get(
+        "fel_results"
+    ):
 
         st.divider()
 
@@ -1228,33 +976,24 @@ if (
         )
 
         st.download_button(
-
             "Download All Results (ZIP)",
-
             data=st.session_state["fel_archive"],
-
             file_name="AutoFEL_results.zip",
-
             mime="application/zip",
-
             use_container_width=True
-
         )
 
         st.caption(
-
-            "White denotes the upper display energy "
-            "and undefined regions. Interpolation "
-            "and outer margins are for visualization "
-            "only. Exported numerical data retain "
-            "the original calculated histogram grid."
-
+            "White represents the upper display energy "
+            "or undefined regions. Interpolation, "
+            "transition regions, and white margins "
+            "are for visualization only. Exported "
+            "numerical data retain the original "
+            "calculated histogram grid."
         )
 
         for i, result in enumerate(
-
             st.session_state["fel_results"]
-
         ):
 
             st.divider()
@@ -1268,37 +1007,27 @@ if (
             )
 
             st.caption(
-
                 f"Frames: {result['frames']:,} | "
-
                 f"Dropped rows: {result['dropped']:,} | "
-
                 f"Temperature: "
                 f"{result['temperature']:.2f} K | "
-
                 f"Unit: {unit_display} | "
-
                 f"Bins: {result['bins']} "
                 f"x {result['bins']} | "
-
                 f"Gaussian sigma: "
                 f"{result['sigma']:.2f}"
-
             )
 
             # ================================================
-            # RESPONSIVE FIGURE DISPLAY
+            # FIGURE PREVIEW
             #
-            # No fixed 680-pixel width.
-            # Preserve the full figure and colorbar.
+            # Limit the preview width to 750 pixels.
+            # The original PNG and PDF remain unchanged.
             # ================================================
 
             st.image(
-
                 result["png"],
-
-                use_container_width=True
-
+                width=PREVIEW_WIDTH
             )
 
             # ================================================
@@ -1308,94 +1037,56 @@ if (
             a, b, c, d = st.columns(4)
 
             a.download_button(
-
                 "Download PNG",
-
                 data=result["png"],
-
                 file_name=(
-
                     f"{result['file_stem']}_FEL.png"
-
                 ),
-
                 mime="image/png",
-
                 key=f"download_png_{i}",
-
                 use_container_width=True
-
             )
 
             b.download_button(
-
                 "Download PDF",
-
                 data=result["pdf"],
-
                 file_name=(
-
                     f"{result['file_stem']}_FEL.pdf"
-
                 ),
-
                 mime="application/pdf",
-
                 key=f"download_pdf_{i}",
-
                 use_container_width=True
-
             )
 
             c.download_button(
-
                 "Download CSV",
-
                 data=result["grid_csv"],
-
                 file_name=(
-
                     f"{result['file_stem']}_FEL_grid.csv"
-
                 ),
-
                 mime="text/csv",
-
                 key=f"download_csv_{i}",
-
                 use_container_width=True
-
             )
 
             d.download_button(
-
                 "Download JSON",
-
                 data=result["metadata_json"],
-
                 file_name=(
-
                     f"{result['file_stem']}_FEL_metadata.json"
-
                 ),
-
                 mime="application/json",
-
                 key=f"download_json_{i}",
-
                 use_container_width=True
-
             )
 
 
 elif "fel_signature" in st.session_state:
 
     st.info(
-
         "The uploaded files or calculation settings "
         "have changed. Click Calculate FEL to generate "
         "updated results."
-
     )
 
 
