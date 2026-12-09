@@ -3,7 +3,10 @@
 
 **Automated Free Energy Landscape Analysis for Molecular Dynamics Simulations**
 
-**Web-Based · Free Access · Non-Commercial · No Installation Required**
+![Platform](https://img.shields.io/badge/Platform-Web--Based-007EC6?style=flat-square)
+![Access](https://img.shields.io/badge/Access-Free-2EA44F?style=flat-square)
+![Usage](https://img.shields.io/badge/Usage-Non--Commercial-8957E5?style=flat-square)
+![Installation](https://img.shields.io/badge/Installation-Not_Required-E67E22?style=flat-square)
 
 **Online Access:** [https://autofel.streamlit.app/](https://autofel.streamlit.app/)
 
