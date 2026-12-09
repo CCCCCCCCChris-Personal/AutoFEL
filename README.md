@@ -37,7 +37,7 @@ experience or software installation.
 - Multiple free energy units:
   - kJ/mol
   - kcal/mol
-  - kBT
+  - $k_{\mathrm{B}}T$
 - Customizable histogram resolution
 - Adjustable Gaussian smoothing parameters
 - Multiple color maps
@@ -110,13 +110,13 @@ where:
 
 - R is the molar gas constant.
 - T is the absolute temperature.
-- P_i is the probability of the corresponding bin.
-- P_max is the maximum probability.
+- $P_i$ is the probability of the corresponding bin.
+- $P_{\max}$ is the maximum probability.
 
 The minimum relative free energy is normalized
 to zero.
 
-For energy expressed in units of kBT:
+For energy expressed in units of $k_{\mathrm{B}}T$:
 
 $$
 \frac{\Delta G_i}{k_BT}
@@ -176,6 +176,13 @@ DOI: [10.1007/s12013-025-01877-1](https://doi.org/10.1007/s12013-025-01877-1)
 If you use AutoFEL in your research, please cite
 the above publication as the methodological reference
 where appropriate.
+
+## Contact
+
+For technical inquiries, bug reports, feature requests,
+or research collaborations, please contact:
+
+**Email:** chris [dot] chuancheng [at] gmail [dot] com
 
 ## Availability
 
